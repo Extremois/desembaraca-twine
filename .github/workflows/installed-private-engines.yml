@@ -1,20 +1,6 @@
 name: Installed packages with private POSIX engines
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/003-add-cross-platform-support]
-    paths:
-      - '.gitattributes'
-      - '.github/workflows/installed-private-engines.yml'
-      - '.github/scripts/probe-installed-recovery.py'
-      - 'tools/validation/check-built-packages.py'
-      - 'tests/unit/test_built_packages.py'
-      - 'tests/integration/test_linux_runtime.py'
-      - 'tests/integration/test_macos_runtime.py'
-      - 'tests/runtime_support.py'
-      - 'tools/validation/check-reviewed-bundle.py'
-      - 'specs/003-add-cross-platform-support/evidence/final-paired-review-2026-10-28/audits/**'
-      - 'src/**'
 permissions:
   contents: read
   actions: read
