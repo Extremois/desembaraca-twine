@@ -1,21 +1,6 @@
 name: Musl and Windows cache notice integrity
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/003-add-cross-platform-support]
-    paths:
-      - '.gitattributes'
-      - '.github/workflows/cache-notices-more.yml'
-      - '.github/scripts/run-musl-cache-notices.py'
-      - 'tools/validation/check-installation-docs.py'
-      - '.github/scripts/probe-windows-cache-notices.py'
-      - '.github/scripts/probe-cache-notices.py'
-      - 'tools/validation/check-built-packages.py'
-      - 'tests/unit/test_built_packages.py'
-      - 'tests/unit/test_musl_cache_environment.py'
-      - 'src/**'
-      - 'tools/validation/check-reviewed-bundle.py'
-      - 'specs/003-add-cross-platform-support/evidence/final-paired-review-2026-10-28/audits/**'
 permissions:
   contents: read
   actions: read
