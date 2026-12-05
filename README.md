@@ -227,8 +227,13 @@ grafos mantêm conflitos; sem melhoria admissível, a cópia conserva o layout i
 Perfil: UTF-8, uma história, links `[[destino]]`, `[[texto->destino]]`,
 `[[destino<-texto]]` e `[[texto|destino]]`, incluindo setters preservados sem execução.
 StoryTitle/StoryData são opcionais. Posições/tamanhos ausentes recebem padrões do
-importador Twine na cópia. Nomes escapados, navegação por macros e destinos inexistentes
-são recusados. Limites: 10 MiB, 100 nós, 300 links, cabeçalhos de 8 KiB, 60s de
+importador Twine na cópia. Macros SugarCube `<<button>>`, `<<link>>` e `<<goto>>`
+aceitam destinos literais entre aspas ou na forma `[[destino]]`. As demais macros
+são preservadas sem execução; condições não são avaliadas e seus possíveis destinos
+literais entram no grafo. A saída informa limitações por analisar apenas conexões
+estáticas. Comentários e blocos de script não geram conexões. Nomes escapados,
+destinos dinâmicos nessas macros, navegação Harlowe e destinos inexistentes são
+recusados. Limites: 10 MiB, 100 nós, 300 links, cabeçalhos de 8 KiB, 60s de
 processamento e 30s de motor. Preparação: orçamento separado de 300s, até 30s por
 operação de rede e 10s por sondagem. Prazos são cooperativos; I/O pode terminar após
 o prazo. Veja o [contrato do formato](specs/001-reduce-edge-overlap/contracts/format-profile.md).
@@ -482,7 +487,12 @@ Some graphs retain conflicts; without acceptable improvement, the initial layout
 Profile: UTF-8, one story, links `[[target]]`, `[[label->target]]`, `[[target<-label]]`,
 and `[[label|target]]`, including setters preserved without execution. StoryTitle/StoryData
 are optional. Missing positions/sizes receive Twine importer defaults in the copy.
-Escaped names, macro navigation, and missing targets are rejected. Limits: 10 MiB,
+SugarCube `<<button>>`, `<<link>>`, and `<<goto>>` accept quoted literal targets or
+`[[target]]` markup. Other macros are preserved without execution; conditions are
+not evaluated and all their literal targets enter the graph. Results report
+limitations because only static connections are analyzed. Comments and script
+blocks do not create connections. Escaped names, dynamic targets in these macros,
+Harlowe navigation, and missing targets are rejected. Limits: 10 MiB,
 100 nodes, 300 links, 8 KiB headers, 60s processing, and 30s engine. Preparation has
 a separate 300s budget, with 30s network operations and 10s probes. Deadlines are
 cooperative; I/O can finish after the deadline. See the

@@ -1,4 +1,5 @@
 """Lossless parser for the explicit static Twee profile; never executes story code."""
+import ast
 import json
 import re
 import time
@@ -8,6 +9,45 @@ from ..errors import FormatError,IntegrityError,BudgetError
 
 HEADER=re.compile(rb'^(?:\xef\xbb\xbf)?::[ \t]+([^\r\n]*)\r?$',re.M)
 LABEL=re.compile(rb'(?P<name>[^{}\[\]\\]+?)(?:[ \t]+\[(?P<tags>[^\[\]\\]*)\])?(?:[ \t]+(?P<meta>\{.*\}))?[ \t]*$')
+QUOTED=r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*' '''.strip()
+MACRO=re.compile(r'<<(?P<name>/?[\w-]+)\b(?P<args>(?:'+QUOTED+r'|`(?:\\.|[^`\\])*`|[^>\'"]|>(?!>))*)>>',re.S)
+ARGUMENT=re.compile(QUOTED+r'|`(?:\\.|[^`\\])*`|\[\[.*?\]\]|\S+',re.S)
+
+
+def static_links(body):
+    """Read literal SugarCube destinations without running macros or their setters."""
+    body=re.sub(r'<!--.*?-->|/\*.*?\*/|/%.*?%/', '',body,flags=re.S)
+    opaque=bool(re.search(r'<<|\([\w-]+\s*:|<script\b',body,re.I))
+    body=re.sub(r'<<script\b.*?>>.*?<</script\s*>>|<script\b[^>]*>.*?</script\s*>', '',body,flags=re.S|re.I)
+    targets=[]
+    def navigation(m):
+        kind=m.group('name')
+        if kind not in ('button','link','goto'): return ' '*len(m.group())
+        args=ARGUMENT.findall(m.group('args').strip())
+        if len(args)==1 and args[0].startswith('[['):
+            target=link_target(args[0][2:-2])
+        else:
+            if kind!='goto' and len(args)==1: return ' '*len(m.group())  # Local interaction only.
+            count=1 if kind=='goto' else 2
+            if len(args)!=count or args[-1][:1] not in ('"',"'"):
+                raise FormatError(f'<<{kind}>> exige destino literal entre aspas ou [[destino]]; destino dinâmico fora do perfil estático')
+            try: target=ast.literal_eval(args[-1])
+            except (ValueError,SyntaxError) as exc:
+                raise FormatError(f'Destino literal inválido em <<{kind}>>') from exc
+        if not target or target.startswith(('$','_','`')):
+            raise FormatError(f'Destino vazio ou dinâmico em <<{kind}>> fora do perfil estático')
+        targets.append((m.start(),target))
+        return ' '*len(m.group())
+    body=MACRO.sub(navigation,body)
+    if '<<' in body: raise FormatError('Macro SugarCube incompleta ou fora do perfil estático')
+    if re.search(r'\((?:goto|link-goto|display|include)\s*:',body,re.I):
+        raise FormatError('Navegação por macros Harlowe não suportada pelo perfil estático')
+    if body.count('[[')!=body.count(']]'):
+        raise FormatError('Link incompleto ou delimitadores não suportados')
+    links=list(re.finditer(r'\[\[(.*?)\]\]',body))
+    if body.count('[[')!=len(links): raise FormatError('Link incompleto ou multilinha fora do perfil')
+    targets.extend((link.start(),link_target(link.group(1))) for link in links)
+    return [target for _,target in sorted(targets) if not re.match(r'\w+://',target)],opaque
 
 
 def unique_object(pairs):
@@ -141,17 +181,9 @@ def parse(data,deadline=float('inf')):
             lo,hi=position_span(raw)
             base=h.start(1)+m.start('meta')
             spans.append((base+lo,base+hi))
-            if body.count('[[')!=body.count(']]'):
-                raise FormatError('Link incompleto ou delimitadores não suportados')
-            links=list(re.finditer(r'\[\[(.*?)\]\]',body))
-            if body.count('[[')!=len(links): raise FormatError('Link incompleto ou multilinha fora do perfil')
-            if re.search(r'\((?:goto|link-goto|display|include)\s*:|<<',body,re.I):
-                raise FormatError('Navegação por macros não suportada pelo perfil estático')
-            opaque |= bool(re.search(r'\([\w-]+\s*:|<script\b',body,re.I))
-            for link in links:
-                target=link_target(link.group(1))
-                if re.match(r'\w+://',target): continue
-                edges.append((name,target))
+            targets,body_opaque=static_links(body)
+            opaque |= body_opaque
+            edges.extend((name,target) for target in targets)
             if len(nodes)>MAX_NODES or len(edges)>MAX_EDGES:
                 raise FormatError('Limite do perfil: até 100 nós e 300 ocorrências de links')
         if 'StoryTitle' in specials and not specials['StoryTitle'].strip():
